@@ -21,27 +21,10 @@ jobs:
       - name: Unzip project
         run: unzip -q shohmot-bot.zip -d project
 
-      - name: Download Stockfish for Android
+      - name: Install Stockfish 19 for Android ARM64
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p sf
-          gh release view --repo official-stockfish/Stockfish --json assets --jq '.assets[].name' | tee sf/assets.txt
-          name=$(grep -i android sf/assets.txt | grep -i arm64 | head -1 || true)
-          if [ -z "$name" ]; then echo "Android arm64 asset not found"; exit 1; fi
-          echo "Using asset: $name"
-          gh release download --repo official-stockfish/Stockfish --pattern "$name" --dir sf
-          cd sf
-          case "$name" in
-            *.tar.gz|*.tgz) tar -xzf "$name" ;;
-            *.tar) tar -xf "$name" ;;
-            *.zip) unzip -q "$name" ;;
-          esac
-          bin=$(find . -type f -iname 'stockfish*android*' ! -name '*.tar' ! -name '*.gz' ! -name '*.zip' ! -name '*.txt' | head -1)
-          if [ -z "$bin" ]; then echo "Binary not found"; find . -type f | head -50; exit 1; fi
-          echo "Binary: $bin"
-          mkdir -p ../project/app/src/main/jniLibs/arm64-v8a
-          cp "$bin" ../project/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+        run: bash project/scripts/fetch-stockfish.sh
 
       - name: Build
         run: cd project && gradle assembleDebug --no-daemon
