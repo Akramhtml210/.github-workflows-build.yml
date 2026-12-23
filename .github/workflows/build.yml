@@ -32,6 +32,28 @@ jobs:
       - name: Build
         run: cd project && gradle assembleDebug --no-daemon
 
+      - name: Verify APK package, signature, ABI, and alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="project/app/build/outputs/apk/debug/app-debug.apk"
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools"
+          latest="$(find "$build_tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)"
+          tools="$build_tools/$latest"
+
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/zipalign" -c -v 4 "$apk"
+
+          badging="$("$tools/aapt" dump badging "$apk")"
+          printf '%s\n' "$badging"
+          grep -Fq "package: name='tj.chessbot'" <<< "$badging"
+          grep -Fq "sdkVersion:'26'" <<< "$badging"
+          grep -Fq "targetSdkVersion:'34'" <<< "$badging"
+          grep -Fq "native-code: 'arm64-v8a'" <<< "$badging"
+
+          stockfish_sha="$(unzip -p "$apk" lib/arm64-v8a/libstockfish.so | sha256sum | cut -d' ' -f1)"
+          test "$stockfish_sha" = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8"
+
       - uses: actions/upload-artifact@v4
         with:
           name: shohmot-bot-apk
