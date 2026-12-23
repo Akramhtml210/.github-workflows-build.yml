@@ -62,10 +62,11 @@ jobs:
           grep -Fq "targetSdkVersion:'34'" <<< "$badging"
           grep -Fq "native-code: 'arm64-v8a'" <<< "$badging"
 
-          signature="$("$tools/apksigner" verify --verbose --min-sdk-version 1 "$apk")"
-          grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$signature"
+          signature="$("$tools/apksigner" verify --verbose "$apk")"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$signature"
-          jarsigner -verify "$apk" | tee -a "$diagnostics"
+          jarsigner_result="$(jarsigner -verify "$apk" 2>&1)"
+          printf '%s\n' "$jarsigner_result" | tee -a "$diagnostics"
+          grep -Fq "jar verified." <<< "$jarsigner_result"
 
           stockfish_sha="$(unzip -p "$apk" lib/arm64-v8a/libstockfish.so | sha256sum | cut -d' ' -f1)"
           test "$stockfish_sha" = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8"
