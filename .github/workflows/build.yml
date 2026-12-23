@@ -41,18 +41,38 @@ jobs:
           latest="$(find "$build_tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)"
           tools="$build_tools/$latest"
 
-          "$tools/apksigner" verify --verbose --print-certs "$apk"
-          "$tools/zipalign" -c -v 4 "$apk"
+          diagnostics="project/apk-install-diagnostics.txt"
+          {
+            echo "APK: $apk"
+            sha256sum "$apk"
+            echo
+            echo "== Signature verification =="
+            "$tools/apksigner" verify --verbose --print-certs "$apk"
+            echo
+            echo "== ZIP alignment =="
+            "$tools/zipalign" -c -v 4 "$apk"
+            echo
+            echo "== Package metadata =="
+            "$tools/aapt" dump badging "$apk"
+          } | tee "$diagnostics"
 
           badging="$("$tools/aapt" dump badging "$apk")"
-          printf '%s\n' "$badging"
           grep -Fq "package: name='tj.chessbot'" <<< "$badging"
           grep -Fq "sdkVersion:'26'" <<< "$badging"
           grep -Fq "targetSdkVersion:'34'" <<< "$badging"
           grep -Fq "native-code: 'arm64-v8a'" <<< "$badging"
 
+          signature="$("$tools/apksigner" verify --verbose "$apk")"
+          grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$signature"
+          grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$signature"
+
           stockfish_sha="$(unzip -p "$apk" lib/arm64-v8a/libstockfish.so | sha256sum | cut -d' ' -f1)"
           test "$stockfish_sha" = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-install-diagnostics
+          path: project/apk-install-diagnostics.txt
 
       - uses: actions/upload-artifact@v4
         with:
