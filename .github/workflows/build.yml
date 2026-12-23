@@ -21,6 +21,9 @@ jobs:
       - name: Unzip project
         run: unzip -q shohmot-bot.zip -d project
 
+      - name: Run unit tests
+        run: cd project && gradle testDebugUnitTest --no-daemon
+
       - name: Install Stockfish 19 for Android ARM64
         env:
           GH_TOKEN: ${{ github.token }}
