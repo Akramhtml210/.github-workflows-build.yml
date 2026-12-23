@@ -62,19 +62,24 @@ jobs:
           grep -Fq "targetSdkVersion:'34'" <<< "$badging"
           grep -Fq "native-code: 'arm64-v8a'" <<< "$badging"
 
-          signature="$("$tools/apksigner" verify --verbose "$apk")"
+          signature="$("$tools/apksigner" verify --verbose --min-sdk-version 1 "$apk")"
           grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$signature"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$signature"
+          jarsigner -verify "$apk" | tee -a "$diagnostics"
 
           stockfish_sha="$(unzip -p "$apk" lib/arm64-v8a/libstockfish.so | sha256sum | cut -d' ' -f1)"
           test "$stockfish_sha" = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8"
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: apk-install-diagnostics
           path: project/apk-install-diagnostics.txt
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shohmot-bot-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: ignore
