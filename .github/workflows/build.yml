@@ -20,15 +20,15 @@ jobs:
 
       - name: Unzip project
         shell: bash
-run: |
-  set -euo pipefail
-  archive="$(find . -maxdepth 1 -type f -name 'shohmot-bot*.zip' -printf '%f\n' | sort -V | tail -n 1)"
-  if [[ -z "$archive" ]]; then
-    echo "::error::No shohmot-bot*.zip archive found"
-    exit 1
-  fi
-  echo "Using project archive: $archive"
-  unzip -q "$archive" -d project
+        run: |
+          set -euo pipefail
+          archive="$(find . -maxdepth 1 -type f -name 'shohmot-bot*.zip' -printf '%f\n' | sort -V | tail -n 1)"
+          if [[ -z "$archive" ]]; then
+            echo "::error::No shohmot-bot*.zip archive found in repository root."
+            exit 1
+          fi
+          echo "Using project archive: $archive"
+          unzip -q "$archive" -d project
 
       - name: Run unit tests
         run: cd project && gradle testDebugUnitTest --no-daemon
@@ -93,3 +93,4 @@ run: |
           name: shohmot-bot-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: ignore
+          
