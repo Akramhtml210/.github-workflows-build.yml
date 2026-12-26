@@ -19,7 +19,16 @@ jobs:
           gradle-version: 8.7
 
       - name: Unzip project
-        run: unzip -q shohmot-bot.zip -d project
+        shell: bash
+run: |
+  set -euo pipefail
+  archive="$(find . -maxdepth 1 -type f -name 'shohmot-bot*.zip' -printf '%f\n' | sort -V | tail -n 1)"
+  if [[ -z "$archive" ]]; then
+    echo "::error::No shohmot-bot*.zip archive found"
+    exit 1
+  fi
+  echo "Using project archive: $archive"
+  unzip -q "$archive" -d project
 
       - name: Run unit tests
         run: cd project && gradle testDebugUnitTest --no-daemon
